@@ -1,15 +1,30 @@
 
 import Medal from "./Medal";
-import { Box, Table, Flex, Badge, Button } from "@radix-ui/themes";
-import { TrashIcon } from "@radix-ui/react-icons";
+import { Box, Table, Flex, Badge, Button, Tooltip } from "@radix-ui/themes";
+import { TrashIcon, CheckIcon, ResetIcon } from "@radix-ui/react-icons";
 
 function Country(props) {
   function getMedalsTotal() {
     let sum = 0;
     props.medals.forEach((medal) => {
-      sum += props.country[medal.name];
+      // use medal count displayed in the web page for medal count totals
+      sum += props.country[medal.name].page_value;
     });
     return sum;
+  }
+
+  // determines if there are any difference between page_value and saved_value for any medals
+  function renderSaveButton() {
+    let unsaved = false;
+    props.medals.forEach((medal) => {
+      if (
+        props.country[medal.name].page_value !==
+        props.country[medal.name].saved_value
+      ) {
+        unsaved = true;
+      }
+    });
+    return unsaved;
   }
 
   return (
@@ -25,20 +40,60 @@ function Country(props) {
                     {getMedalsTotal(props.country, props.medals)}
                   </Badge>
                 </span>
-                <Button color="red" variant="ghost" size="1">
-                  <TrashIcon onClick={() => props.onDelete(props.country.id)} />
-                </Button>
+                 <div
+                  style={{
+                    display: "flex",
+                    gap: "1.2rem",
+                    justifyContent: "space-between",
+                  }}
+                >
+                   {renderSaveButton() && (
+                    <>
+                      <Tooltip content = "Undo changes">
+                      <Button
+                        color="gray"
+                        variant="ghost"
+                        size="1"
+                        onClick={() => props.onReset(props.country.id)}
+                        
+                      >
+                        <ResetIcon />
+                      </Button>
+                      </Tooltip>
+                      <Tooltip content = "Save changes">
+                      <Button
+                        color="gray"
+                        variant="ghost"
+                        size="1"
+                        onClick={() => props.onSave(props.country.id)}
+                      >
+                        <CheckIcon />
+                      </Button>
+                      </Tooltip>
+                    </>
+                  )}
+                  {props.canDelete && (
+                    <Tooltip content={'Delete ' + props.country.name}>
+                    <Button color="red" variant="ghost" size="1">
+                      <TrashIcon
+                        onClick={() => props.onDelete(props.country.id)}
+                      />
+                    </Button>
+                    </Tooltip>
+                  )}
+                </div>
               </Flex>
             </Table.ColumnHeaderCell>
           </Table.Row>
         </Table.Header>
-         <Table.Body>
+        <Table.Body>
           {props.medals
             .sort((a, b) => a.rank - b.rank)
             .map((medal) => (
               <Medal
                 key={medal.id}
                 medal={medal}
+                canPatch={props.canPatch}
                 country={props.country}
                 onIncrement={props.onIncrement}
                 onDecrement={props.onDecrement}
